@@ -166,6 +166,86 @@ article {
 article p {
   margin: 0.6rem 0;
 }
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+img {
+  flex: none;
+  max-width: 45%;
+  height: auto;
+  border: 1px solid #4a5f64;
+  border-radius: 0.35rem;
+}
+img,
+.icon {
+  image-rendering: pixelated;
+}
+.icon,
+.swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  margin: 6px;
+  border: 1px solid #0b1116;
+  border-radius: 3px;
+}
+article p a {
+  display: inline;
+}
+.line {
+  font-size: 0.95rem;
+}
+.line > strong {
+  margin-right: 0.3rem;
+  color: #fff2d8;
+}
+article .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+article .tags a {
+  display: inline-flex;
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid #4d6f72;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+article .tags .harmful a {
+  border-color: #a5554e;
+  color: #ffaa9d;
+}
+table {
+  width: 100%;
+  margin: 0.6rem 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  overflow-wrap: normal;
+}
+th,
+td {
+  padding: 0.22rem 0.5rem 0.22rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  white-space: nowrap;
+  color: var(--gold);
+  font-weight: 600;
+}
+tbody th {
+  font-weight: normal;
+  color: #b9cbcd;
+}
 article:target {
   border-color: var(--gold);
 }
@@ -181,6 +261,14 @@ article:target {
 footer {
   font-size: 0.92rem;
   gap: 0 1rem;
+}
+section:not(#guide, #limits) > .grid {
+  align-items: start;
+}
+#monsters .grid,
+#skills .grid,
+#perks .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 #guide .grid,
 #limits .grid {

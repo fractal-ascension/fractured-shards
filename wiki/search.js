@@ -6,7 +6,7 @@ const sections = Array.from(document.querySelectorAll('section'), (section) => (
   section,
   entries: Array.from(section.querySelectorAll('article'), (article) => ({
     article,
-    text: [section.querySelector('h2'), ...article.querySelectorAll('h3,p')]
+    text: [section.querySelector('h2'), ...article.querySelectorAll('h3,p,th,td')]
       .map((node) => node.textContent)
       .join(' ')
       .toLowerCase(),
