@@ -47,8 +47,19 @@ search.addEventListener('keydown', (event) => {
     window.scrollTo(0, 0);
   }
 });
+/* The addresses of the links just followed. The browser reports each one a moment after the click, when the search is
+   already cleared and may hold new words. Any other change of address, such as going back, clears it then. */
+const followed = [];
 document.addEventListener('click', (event) => {
-  if (event.target.closest('a[href^="#"]')) resetSearch();
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  resetSearch();
+  const elsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  if (!elsewhere && link.hash !== location.hash) followed.push(link.hash);
 });
-window.addEventListener('hashchange', resetSearch);
+window.addEventListener('hashchange', (event) => {
+  const at = followed.indexOf(new URL(event.newURL).hash);
+  followed.splice(0, at < 0 ? followed.length : at + 1);
+  if (at < 0) resetSearch();
+});
 window.addEventListener('pageshow', filter);
