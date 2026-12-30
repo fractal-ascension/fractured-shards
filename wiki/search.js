@@ -1,65 +1,142 @@
 'use strict';
 
-const search = document.querySelector('input');
-const result = document.querySelector('[role=status]');
-const sections = Array.from(document.querySelectorAll('section'), (section) => ({
-  section,
-  entries: Array.from(section.querySelectorAll('article'), (article) => ({
-    article,
-    text: [section.querySelector('h2'), ...article.querySelectorAll('h3,p,th,td')]
-      .map((node) => node.textContent)
-      .join(' ')
-      .toLowerCase(),
-  })),
-}));
+const input = document.querySelector('input');
+const message = document.querySelector('[role=status]');
+const results = document.querySelector('#results');
+const main = document.querySelector('main');
+const normalize = (value) => value.trim().toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
+let directory;
+let loading = false;
+
+function load() {
+  if (loading) return;
+  loading = true;
+  const script = document.createElement('script');
+  script.src = 'directory.js';
+  script.onerror = () => {
+    loading = false;
+    message.textContent = 'Search could not load. Try again or browse the indexes.';
+  };
+  document.head.append(script);
+}
+
+function showDirectory(rows) {
+  directory = rows.map(([slug, title, group, aliases, text, facts = []]) => {
+    const [page, hash] = slug.split('#');
+    return {
+      facts,
+      slug,
+      title,
+      group,
+      url: page + '.html' + (hash ? '#' + hash : ''),
+      name: normalize(title),
+      aliases: aliases.map(normalize),
+      body: normalize([title, group, ...aliases, text].join(' ')),
+    };
+  });
+  filter();
+  bookmark();
+}
+
+function bookmark() {
+  if (!location.hash || !/(\/|\/index\.html)$/.test(location.pathname)) return;
+  let id = location.hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    /* Unknown bookmark. */
+  }
+  if (document.getElementById(id) || input.value) return;
+  if (!directory) {
+    load();
+    return;
+  }
+  const found = directory.find((row) => row.slug === id);
+  if (found) location.replace(found.url);
+  else message.textContent = 'Page not found. Search for its name or browse below.';
+}
 
 function filter() {
-  const query = search.value.trim().toLowerCase();
-  const terms = query.split(/\s+/);
-  let total = 0;
-  for (const { section, entries } of sections) {
-    const before = total;
-    for (const { article, text } of entries) {
-      article.hidden = !terms.every((term) => text.includes(term));
-      if (!article.hidden) total++;
+  const query = normalize(input.value);
+  results.replaceChildren();
+  results.hidden = !query;
+  main.hidden = !!query;
+  if (!query) {
+    message.textContent = '';
+    return;
+  }
+  if (!directory) {
+    message.textContent = 'Searching…';
+    load();
+    return;
+  }
+  const terms = query.split(' ');
+  const matches = [];
+  for (const row of directory) {
+    const { name, aliases, body, group } = row;
+    if (!terms.every((term) => body.includes(term))) continue;
+    let score = 5;
+    if (name === query) score = 0;
+    else if (aliases.includes(query)) score = 1;
+    else if (name.startsWith(query) || query.startsWith(name + ' ')) score = 2;
+    else if (name.includes(query)) score = 3;
+    else if (terms.some((term) => name.includes(term))) score = 4;
+    if (group === 'What’s new') score += 10;
+    matches.push({ row, score });
+  }
+  matches.sort((a, b) => a.score - b.score);
+  for (const { row, score } of matches) {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    const group = document.createElement('small');
+    group.textContent = row.group;
+    a.href = row.url;
+    a.append(row.title, ' ', group);
+    if (score <= 2 && row.facts.length) {
+      const summary = document.createElement('span');
+      summary.textContent = row.facts.join(' ');
+      a.append(summary);
     }
-    section.hidden = total === before;
+    li.append(a);
+    results.append(li);
   }
-  result.textContent = !query
-    ? ''
-    : total
-      ? total + (total === 1 ? ' match' : ' matches')
-      : 'No matches. Try a shorter word.';
+  message.textContent = matches.length
+    ? matches.length + (matches.length === 1 ? ' match' : ' matches')
+    : 'No matches. Try a shorter name or clear search to browse.';
 }
-search.addEventListener('input', () => {
-  filter();
-  if (search.value.trim() || search.getBoundingClientRect().top <= 16) {
-    document.querySelector('main').scrollIntoView();
-  }
-});
-function resetSearch() {
-  search.value = '';
+function clearSearch() {
+  input.value = '';
   filter();
 }
-search.addEventListener('keydown', (event) => {
+input.addEventListener('focus', load);
+input.addEventListener('input', filter);
+document.addEventListener('keydown', (event) => {
+  const el = event.target;
+  if (event.isComposing || !(el === input || results.contains(el))) return;
   if (event.key === 'Escape') {
-    resetSearch();
-    window.scrollTo(0, 0);
+    event.preventDefault();
+    clearSearch();
+    input.focus();
+  } else if (event.key === 'Enter' && el === input) {
+    results.querySelector('a')?.click();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const down = event.key === 'ArrowDown';
+    const next =
+      el === input
+        ? results.firstElementChild
+        : down
+          ? el.parentElement.nextElementSibling
+          : el.parentElement.previousElementSibling;
+    if (next) next.firstElementChild.focus();
+    else if (!down) input.focus();
   }
 });
-/* The addresses of the links just followed. The browser reports each one a moment after the click, when the search is
-   already cleared and may hold new words. Any other change of address, such as going back, clears it then. */
-const followed = [];
-document.addEventListener('click', (event) => {
-  const link = event.target.closest('a[href^="#"]');
-  if (!link) return;
-  resetSearch();
-  const elsewhere = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
-  if (!elsewhere && link.hash !== location.hash) followed.push(link.hash);
+window.addEventListener('hashchange', () => {
+  clearSearch();
+  bookmark();
 });
-window.addEventListener('hashchange', (event) => {
-  const at = followed.indexOf(new URL(event.newURL).hash);
-  followed.splice(0, at < 0 ? followed.length : at + 1);
-  if (at < 0) resetSearch();
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) clearSearch();
 });
-window.addEventListener('pageshow', filter);
+bookmark();
