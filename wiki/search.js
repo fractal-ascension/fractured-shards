@@ -56,8 +56,35 @@ function bookmark() {
   else message.textContent = 'Page not found. Search for its name or browse below.';
 }
 
+/* Allow a single missing, extra, substituted or transposed letter in a title word. */
+function near(word, candidate) {
+  if (word.length < 4 || Math.abs(word.length - candidate.length) > 1) return false;
+  let i = 0;
+  while (i < word.length && word[i] === candidate[i]) i++;
+  if (word.length !== candidate.length) {
+    return (
+      word.slice(i + Number(word.length > candidate.length)) ===
+      candidate.slice(i + Number(candidate.length > word.length))
+    );
+  }
+  return (
+    word.slice(i + 1) === candidate.slice(i + 1) ||
+    (word[i] === candidate[i + 1] &&
+      word[i + 1] === candidate[i] &&
+      word.slice(i + 2) === candidate.slice(i + 2))
+  );
+}
+
 function filter() {
-  const query = normalize(input.value);
+  const raw = normalize(input.value);
+  const words = raw
+    .replace(/[?!.,]+$/u, '')
+    .split(' ')
+    .filter((word) => !/^(how|do|does|i|where|can|to|a|an|the|is|get|what|my)$/.test(word));
+  const making = words.length > 1 && /^(make|craft|brew)$/.test(words[0]);
+  const finding = words.length > 1 && words[0] === 'find';
+  if (making || finding) words.shift();
+  const query = words.join(' ').replace(/\bpotions?\b/g, 'draught') || raw;
   results.replaceChildren();
   results.hidden = !query;
   main.hidden = !!query;
@@ -74,15 +101,30 @@ function filter() {
   const matches = [];
   for (const row of directory) {
     const { name, aliases, body, group } = row;
-    if (!terms.every((term) => body.includes(term))) continue;
+    if (
+      !terms.every(
+        (term) => body.includes(term) || (term === 'weakness' && body.includes('weak to')),
+      )
+    )
+      continue;
     let score = 5;
-    if (name === query) score = 0;
+    if (name === raw || name === query) score = 0;
     else if (aliases.includes(query)) score = 1;
     else if (name.startsWith(query) || query.startsWith(name + ' ')) score = 2;
-    else if (name.includes(query)) score = 3;
+    else if (terms.every((term) => name.includes(term))) score = 3;
     else if (terms.some((term) => name.includes(term))) score = 4;
+    if (raw !== query && group === 'What’s in' && aliases.includes(query)) score = -1;
+    if (making && group === 'Recipes') score -= 2;
+    if (finding && group === 'Materials' && name.startsWith(query)) score -= 2;
     if (group === 'What’s new') score += 10;
     matches.push({ row, score });
+  }
+  if (!matches.length && terms.some((term) => term.length >= 4)) {
+    for (const row of directory) {
+      const parts = row.name.split(' ');
+      if (terms.every((term) => parts.some((part) => part.startsWith(term) || near(term, part))))
+        matches.push({ row, score: parts.length - Number(making && row.group === 'Recipes') });
+    }
   }
   matches.sort((a, b) => a.score - b.score);
   for (const { row, score } of matches) {

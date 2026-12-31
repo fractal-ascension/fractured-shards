@@ -81,6 +81,7 @@ h2 {
   margin-top: 1.5rem;
 }
 p {
+  white-space: pre-line;
   max-width: 68ch;
   margin: 0.85rem 0;
 }
@@ -347,4 +348,117 @@ article + article {
   flex: 1 0 100%;
   font-size: 0.92rem;
   color: #e0e8e7;
+}
+.trails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.65rem;
+}
+.trails a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  text-align: center;
+  color: var(--gold);
+  background: linear-gradient(#213441, #14242e);
+  border-bottom: 2px solid var(--line);
+  font:
+    bold 1.13rem/1.2 Georgia,
+    serif;
+}
+.trails a:hover {
+  border-color: var(--gold);
+  color: white;
+}
+.trails img {
+  width: 5rem;
+  height: auto;
+}
+.trails .icon {
+  transform: scale(1.65);
+  margin: 1.55rem;
+}
+.steps {
+  list-style: decimal;
+  padding-left: 1.65rem;
+}
+.steps li::marker {
+  color: var(--gold);
+  font:
+    bold 1.3rem Georgia,
+    serif;
+}
+@media (max-width: 42rem) {
+  .trails {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .trails a {
+    flex-direction: row;
+    justify-content: start;
+    text-align: left;
+    padding: 0.35rem 0.65rem;
+    gap: 1rem;
+  }
+  .trails img {
+    width: 3rem;
+  }
+}
+.guide-art {
+  float: right;
+  margin: 0 0 1rem 1rem;
+}
+.guide-art img {
+  width: clamp(5rem, 17vw, 12rem);
+  height: auto;
+}
+.guide-art .icon {
+  display: block;
+  margin: 2rem;
+  transform: scale(3);
+}
+.steps {
+  clear: both;
+}
+.step-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+}
+.step-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.step-links img {
+  width: 3.5rem;
+  height: auto;
+}
+.steps p {
+  margin-bottom: 0.35rem;
+}
+summary {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  padding: 0.6rem 0;
+}
+article > details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 42rem) {
+  .trails .icon {
+    transform: scale(1.65);
+    margin: 0.7rem;
+  }
+  .guide-art .icon {
+    margin: 1rem;
+    transform: scale(2);
+  }
 }
